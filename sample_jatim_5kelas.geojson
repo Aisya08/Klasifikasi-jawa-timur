@@ -1,0 +1,131 @@
+{
+  "type": "FeatureCollection",
+  "name": "roi_jatim_5kelas",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {"kelas": "Built-up", "wilayah": "Surabaya"},
+      "geometry": {"type": "Polygon", "coordinates": [[[112.730, -7.265], [112.742, -7.265], [112.742, -7.253], [112.730, -7.253], [112.730, -7.265]]]}
+    },
+    {
+      "type": "Feature",
+      "properties": {"kelas": "Built-up", "wilayah": "Sidoarjo"},
+      "geometry": {"type": "Polygon", "coordinates": [[[112.712, -7.452], [112.724, -7.452], [112.724, -7.440], [112.712, -7.440], [112.712, -7.452]]]}
+    },
+    {
+      "type": "Feature",
+      "properties": {"kelas": "Built-up", "wilayah": "Malang"},
+      "geometry": {"type": "Polygon", "coordinates": [[[112.626, -7.974], [112.638, -7.974], [112.638, -7.962], [112.626, -7.962], [112.626, -7.974]]]}
+    },
+    {
+      "type": "Feature",
+      "properties": {"kelas": "Built-up", "wilayah": "Kediri"},
+      "geometry": {"type": "Polygon", "coordinates": [[[112.006, -7.822], [112.018, -7.822], [112.018, -7.810], [112.006, -7.810], [112.006, -7.822]]]}
+    },
+    {
+      "type": "Feature",
+      "properties": {"kelas": "Built-up", "wilayah": "Madiun"},
+      "geometry": {"type": "Polygon", "coordinates": [[[111.518, -7.636], [111.530, -7.636], [111.530, -7.624], [111.518, -7.624], [111.518, -7.636]]]}
+    },
+    {
+      "type": "Feature",
+      "properties": {"kelas": "Farmland", "wilayah": "Lamongan"},
+      "geometry": {"type": "Polygon", "coordinates": [[[112.390, -7.128], [112.408, -7.128], [112.408, -7.110], [112.390, -7.110], [112.390, -7.128]]]}
+    },
+    {
+      "type": "Feature",
+      "properties": {"kelas": "Farmland", "wilayah": "Ngawi"},
+      "geometry": {"type": "Polygon", "coordinates": [[[111.430, -7.414], [111.448, -7.414], [111.448, -7.396], [111.430, -7.396], [111.430, -7.414]]]}
+    },
+    {
+      "type": "Feature",
+      "properties": {"kelas": "Farmland", "wilayah": "Bojonegoro"},
+      "geometry": {"type": "Polygon", "coordinates": [[[111.870, -7.178], [111.888, -7.178], [111.888, -7.160], [111.870, -7.160], [111.870, -7.178]]]}
+    },
+    {
+      "type": "Feature",
+      "properties": {"kelas": "Farmland", "wilayah": "Jember"},
+      "geometry": {"type": "Polygon", "coordinates": [[[113.640, -8.194], [113.658, -8.194], [113.658, -8.176], [113.640, -8.176], [113.640, -8.194]]]}
+    },
+    {
+      "type": "Feature",
+      "properties": {"kelas": "Farmland", "wilayah": "Banyuwangi"},
+      "geometry": {"type": "Polygon", "coordinates": [[[114.270, -8.368], [114.288, -8.368], [114.288, -8.350], [114.270, -8.350], [114.270, -8.368]]]}
+    },
+    {
+      "type": "Feature",
+      "properties": {"kelas": "Water body", "wilayah": "Tengah Waduk Karangkates"},
+      "geometry": {"type": "Polygon", "coordinates": [[[112.448, -8.163], [112.458, -8.163], [112.458, -8.155], [112.448, -8.155], [112.448, -8.163]]]}
+    },
+    {
+      "type": "Feature",
+      "properties": {"kelas": "Water body", "wilayah": "Tengah Waduk Selorejo"},
+      "geometry": {"type": "Polygon", "coordinates": [[[112.354, -7.878], [112.362, -7.878], [112.362, -7.870], [112.354, -7.870], [112.354, -7.878]]]}
+    },
+    {
+      "type": "Feature",
+      "properties": {"kelas": "Water body", "wilayah": "Tengah Waduk Wonorejo"},
+      "geometry": {"type": "Polygon", "coordinates": [[[111.786, -8.020], [111.794, -8.020], [111.794, -8.012], [111.786, -8.012], [111.786, -8.020]]]}
+    },
+    {
+      "type": "Feature",
+      "properties": {"kelas": "Water body", "wilayah": "Tengah Waduk Bening"},
+      "geometry": {"type": "Polygon", "coordinates": [[[111.787, -7.543], [111.797, -7.543], [111.797, -7.533], [111.787, -7.533], [111.787, -7.543]]]}
+    },
+    {
+      "type": "Feature",
+      "properties": {"kelas": "Water body", "wilayah": "Tengah Waduk Sutami"},
+      "geometry": {"type": "Polygon", "coordinates": [[[112.456, -8.170], [112.464, -8.170], [112.464, -8.162], [112.456, -8.162], [112.456, -8.170]]]}
+    },
+    {
+      "type": "Feature",
+      "properties": {"kelas": "Forest", "wilayah": "Bromo-Semeru"},
+      "geometry": {"type": "Polygon", "coordinates": [[[112.930, -8.024], [112.948, -8.024], [112.948, -8.006], [112.930, -8.006], [112.930, -8.024]]]}
+    },
+    {
+      "type": "Feature",
+      "properties": {"kelas": "Forest", "wilayah": "Gunung Arjuno"},
+      "geometry": {"type": "Polygon", "coordinates": [[[112.576, -7.744], [112.594, -7.744], [112.594, -7.726], [112.576, -7.726], [112.576, -7.744]]]}
+    },
+    {
+      "type": "Feature",
+      "properties": {"kelas": "Forest", "wilayah": "Gunung Wilis"},
+      "geometry": {"type": "Polygon", "coordinates": [[[111.746, -7.834], [111.764, -7.834], [111.764, -7.816], [111.746, -7.816], [111.746, -7.834]]]}
+    },
+    {
+      "type": "Feature",
+      "properties": {"kelas": "Forest", "wilayah": "Meru Betiri"},
+      "geometry": {"type": "Polygon", "coordinates": [[[113.820, -8.444], [113.838, -8.444], [113.838, -8.426], [113.820, -8.426], [113.820, -8.444]]]}
+    },
+    {
+      "type": "Feature",
+      "properties": {"kelas": "Forest", "wilayah": "Kawah Ijen"},
+      "geometry": {"type": "Polygon", "coordinates": [[[114.220, -8.088], [114.238, -8.088], [114.238, -8.070], [114.220, -8.070], [114.220, -8.088]]]}
+    },
+    {
+      "type": "Feature",
+      "properties": {"kelas": "Mangrove", "wilayah": "Teluk Pangpang Banyuwangi"},
+      "geometry": {"type": "Polygon", "coordinates": [[[114.336, -8.485], [114.350, -8.485], [114.350, -8.472], [114.336, -8.472], [114.336, -8.485]]]}
+    },
+    {
+      "type": "Feature",
+      "properties": {"kelas": "Mangrove", "wilayah": "Ujung Pangkah Gresik"},
+      "geometry": {"type": "Polygon", "coordinates": [[[112.550, -6.922], [112.566, -6.922], [112.566, -6.906], [112.550, -6.906], [112.550, -6.922]]]}
+    },
+    {
+      "type": "Feature",
+      "properties": {"kelas": "Mangrove", "wilayah": "Wonorejo Surabaya"},
+      "geometry": {"type": "Polygon", "coordinates": [[[112.809, -7.314], [112.823, -7.314], [112.823, -7.300], [112.809, -7.300], [112.809, -7.314]]]}
+    },
+    {
+      "type": "Feature",
+      "properties": {"kelas": "Mangrove", "wilayah": "Pesisir Probolinggo"},
+      "geometry": {"type": "Polygon", "coordinates": [[[113.217, -7.752], [113.229, -7.752], [113.229, -7.741], [113.217, -7.741], [113.217, -7.752]]]}
+    },
+    {
+      "type": "Feature",
+      "properties": {"kelas": "Mangrove", "wilayah": "Pamekasan Madura"},
+      "geometry": {"type": "Polygon", "coordinates": [[[113.505, -7.225], [113.519, -7.225], [113.519, -7.213], [113.505, -7.213], [113.505, -7.225]]]}
+    }
+  ]
+}
