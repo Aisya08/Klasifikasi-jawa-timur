@@ -1,11 +1,9 @@
 import io
 import os
-import tempfile
 import numpy as np
 import pandas as pd
 import geopandas as gpd
 import folium
-import plotly.express as px
 import rasterio
 from rasterio.enums import Resampling
 from rasterio.features import rasterize
@@ -23,6 +21,50 @@ from sklearn.metrics import accuracy_score, classification_report
 st.set_page_config(
     page_title="Klasifikasi Tutupan Lahan Jawa Timur",
     layout="wide",
+    initial_sidebar_state="collapsed",
+)
+
+st.markdown(
+    """
+    <style>
+        header[data-testid="stHeader"],
+        [data-testid="stToolbar"],
+        [data-testid="stSidebar"],
+        [data-testid="stSidebarCollapsedControl"],
+        #MainMenu,
+        footer {
+            display: none !important;
+        }
+        html, body,
+        [data-testid="stAppViewContainer"],
+        [data-testid="stMain"],
+        [data-testid="stMainBlockContainer"],
+        .main,
+        .block-container {
+            padding: 0 !important;
+            margin: 0 !important;
+            max-width: 100vw !important;
+            width: 100vw !important;
+            height: 100vh !important;
+            overflow: hidden !important;
+        }
+        [data-testid="stVerticalBlock"] {
+            gap: 0 !important;
+            padding: 0 !important;
+            margin: 0 !important;
+        }
+        iframe,
+        iframe[title*="st_folium"],
+        [data-testid="stCustomComponentV1"] {
+            width: 100vw !important;
+            height: 100vh !important;
+            min-height: 100vh !important;
+            border: none !important;
+            display: block !important;
+        }
+    </style>
+    """,
+    unsafe_allow_html=True,
 )
 
 # ============================================================================
@@ -517,274 +559,97 @@ def jalankan_pipeline_klasifikasi(
 
 
 # ============================================================================
-# HEADER & SIDEBAR
+# MUAT DATA GEOJSON ROI & CITRA GEOTIFF OTOMATIS DARI WORKSPACE
 # ============================================================================
-st.title("Pemetaan & Klasifikasi Tutupan Lahan Provinsi Jawa Timur")
-st.caption("Berbasis Citra Satelit Sentinel-2A (Band 8A – 11 – 4) | Alur: Ambil → Proses → Klasifikasi → Informasi")
-
-with st.sidebar:
-    st.header("1. Ambil Data (Input)")
-    uploaded_tif = st.file_uploader(
-        "Unggah Citra GeoTIFF Sentinel-2A Jawa Timur (.tif)",
-        type=["tif", "tiff"],
-        help="Opsional jika sentinel2_jatim_8a_11_4.tif sudah tersedia di workspace. Band 1=B8A, Band 2=B11, Band 3=B4.",
-    )
-    uploaded_geojson = st.file_uploader(
-        "Unggah Layer GeoJSON ROI Jawa Timur",
-        type=["geojson", "json"],
-        help="Pastikan GeoJSON memiliki kolom atribut 'kelas' (Built-up, Farmland, Water body, Forest, Mangrove).",
-    )
-    uploaded_csv = st.file_uploader(
-        "Unggah CSV Sampel Piksel GEE (Opsional)",
-        type=["csv"],
-        help="Opsional jika sudah memiliki CSV sampel piksel dari Google Earth Engine (kolom: B8A, B11, B4, kelas).",
-    )
-
-    st.divider()
-    st.header("2. Filter Layer Peta (Leaflet)")
-    st.write("Pilih layer yang ingin langsung dicentang/tampil di peta satelit:")
-    default_visible = st.multiselect(
-        "Layer Aktif Awal",
-        options=list(KELAS_WARNA.keys()),
-        default=["Farmland"],
-        help="Anda juga dapat mencentang/menghapus centang langsung melalui Layer Control di pojok kanan atas peta Leaflet.",
-    )
-
-# ============================================================================
-# MUAT DATA GEOJSON ROI & CITRA GEOTIFF (DEFAULT WORKSPACE ATAU UNGGAHAN)
-# ============================================================================
-if uploaded_geojson is not None:
-    with tempfile.NamedTemporaryFile(delete=False, suffix=".geojson") as tmp:
-        tmp.write(uploaded_geojson.getvalue())
-        tmp_path = tmp.name
-    gdf = gpd.read_file(tmp_path)
-    os.remove(tmp_path)
-    sumber_geo = "GeoJSON Unggahan Pengguna"
-else:
-    default_geo_path = os.path.join(os.path.dirname(__file__), "sample_jatim_5kelas.geojson")
-    gdf = gpd.read_file(default_geo_path)
-    sumber_geo = "ROI Jawa Timur Bawaan (25 Poligon Multi-Kabupaten)"
+base_dir = os.path.dirname(__file__)
+default_geo_path = os.path.join(base_dir, "sample_jatim_5kelas.geojson")
+gdf = gpd.read_file(default_geo_path)
 
 if gdf.crs is None:
     gdf = gdf.set_crs(epsg=4326)
 elif gdf.crs.to_epsg() != 4326:
     gdf = gdf.to_crs(epsg=4326)
 
-default_tif_path = os.path.join(os.path.dirname(__file__), "sentinel2_jatim_8a_11_4.tif")
-if uploaded_tif is not None:
-    tif_bytes = uploaded_tif.getvalue()
-    sumber_tif = f"TIF Unggahan Pengguna ({uploaded_tif.name})"
-elif os.path.exists(default_tif_path):
+default_tif_path = os.path.join(base_dir, "sentinel2_jatim_8a_11_4.tif")
+if os.path.exists(default_tif_path):
     with open(default_tif_path, "rb") as f:
         tif_bytes = f.read()
-    sumber_tif = "sentinel2_jatim_8a_11_4.tif (Citra Sentinel-2A Jawa Timur Default)"
 else:
     tif_bytes = None
-    sumber_tif = None
 
-csv_bytes = uploaded_csv.getvalue() if uploaded_csv is not None else None
+pipeline_res = jalankan_pipeline_klasifikasi(tif_bytes, None, gdf.to_json())
+overlays_tif = pipeline_res.get("overlays_tif")
+tif_bounds = pipeline_res.get("tif_bounds")
+default_visible = {"Farmland"}
 
 # ============================================================================
-# TAB ALUR KERJA: BUSINESS UNDERSTANDING → PROSES → KLASIFIKASI → INFORMASI
+# PETA LEAFLET FULL-SCREEN FOKUS PROVINSI JAWA TIMUR
 # ============================================================================
-tab_bu, tab_proses, tab_peta = st.tabs([
-    "Business Understanding",
-    "Proses & Klasifikasi (Band 8A-11-4)",
-    "Peta Satelit Leaflet & Informasi",
-])
+JATIM_BOUNDS = [[-8.85, 110.95], [-6.65, 114.70]]
+m = folium.Map(
+    location=[-7.72, 112.75],
+    zoom_start=8,
+    min_zoom=8,
+    max_zoom=18,
+    min_lat=-9.05,
+    max_lat=-6.45,
+    min_lon=110.75,
+    max_lon=114.95,
+    max_bounds=True,
+    control_scale=True,
+    tiles=None,
+)
 
-with tab_bu:
-    st.subheader("Business Understanding & Tujuan Proyek")
-    col1, col2 = st.columns([2, 1])
-    with col1:
-        st.markdown(
-            """
-            **Latar Belakang:** Provinsi Jawa Timur memiliki dinamika tutupan lahan yang sangat cepat,
-            mulai dari perluasan kawasan perkotaan dan industri (*Built-up*), penyusutan lahan sawah produktif
-            (*Farmland*), hingga tekanan pada ekosistem pesisir **Hutan Mangrove** dan **Hutan Daratan**.
+folium.TileLayer(
+    tiles="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+    attr="Esri World Imagery",
+    name="Citra Satelit (Esri)",
+    overlay=False,
+    control=True,
+).add_to(m)
 
-            **Tujuan Utama:**
-            1. Memetakan permukaan bumi wilayah **Jawa Timur** menggunakan citra satelit **Sentinel-2A**.
-            2. Membangun model klasifikasi *machine learning* untuk membedakan **5 kelas tutupan lahan** secara akurat.
-            3. Memanfaatkan kombinasi spektral **Band 8A – Band 11 – Band 4** agar **Hutan Mangrove** (pesisir berair)
-               dapat dipisahkan dengan jelas dari **Hutan Daratan** biasa.
-            4. Menyajikan hasil ekstraksi dan klasifikasi piksel TIF ke dalam 5 layer **ImageOverlay Leaflet** yang dapat difilter per kelas.
-            """
+folium.TileLayer(
+    tiles="OpenStreetMap",
+    name="Peta Jalan (OSM)",
+    overlay=False,
+    control=True,
+).add_to(m)
+
+if overlays_tif is not None and tif_bounds is not None:
+    for kelas, info in overlays_tif.items():
+        fg_tif = folium.FeatureGroup(
+            name=KELAS_LABEL[kelas],
+            show=(kelas in default_visible),
         )
-    with col2:
-        st.info(
-            "**Alur Sistem:**\n"
-            "1. **Ambil:** Citra Sentinel-2A Jatim (.tif) & GeoJSON ROI\n"
-            "2. **Proses:** Ekstraksi piksel Band 8A, 11, 4 + indeks NDVI/LSWI/NDBI\n"
-            "3. **Klasifikasi:** Random Forest 5 kelas pada piksel asli TIF\n"
-            "4. **Informasi:** 5 layer ImageOverlay Leaflet & statistik tutupan lahan"
-        )
-
-    st.markdown("#### Definisi 5 Kelas Tutupan Lahan")
-    df_kelas = pd.DataFrame([
-        {"Kelas": k, "Warna Layer": KELAS_WARNA[k], "Deskripsi": v}
-        for k, v in KELAS_DESKRIPSI.items()
-    ])
-    st.dataframe(df_kelas, use_container_width=True, hide_index=True)
-
-pipeline_res = None
-with tab_proses:
-    st.subheader("Proses Ekstraksi Fitur (Band 8A–11–4) & Klasifikasi Model")
-
-    try:
-        with st.spinner("Memproses ekstraksi piksel, pelatihan Random Forest, dan klasifikasi citra..."):
-            pipeline_res = jalankan_pipeline_klasifikasi(tif_bytes, csv_bytes, gdf.to_json())
-    except Exception as err:
-        st.error(f"Gagal memproses klasifikasi citra TIF: {err}")
-
-    if pipeline_res is not None:
-        msg = pipeline_res["status_msg"]
-        if pipeline_res["source_mode"] == "tif" and sumber_tif is not None:
-            msg = f"{msg} Sumber citra: {sumber_tif} | ROI: {sumber_geo}."
-
-        if pipeline_res["status_level"] == "success":
-            st.success(msg)
-        elif pipeline_res["status_level"] == "warning":
-            st.warning(msg)
-        else:
-            st.info(msg)
-
-        if pipeline_res["acc"] is not None:
-            m1, m2, m3 = st.columns(3)
-            m1.metric("Total Sampel Latih & Uji", f"{pipeline_res['n_samples']:,} piksel")
-            m2.metric("Akurasi Model (Random Forest)", f"{pipeline_res['acc'] * 100:.2f}%")
-            m3.metric("Jumlah Fitur Spektral", f"{len(FITUR_COLS)} fitur (B8A-11-4 + Indeks)")
-
-            c_left, c_right = st.columns(2)
-            with c_left:
-                st.markdown("**Feature Importance (Kontribusi Band & Indeks)**")
-                fig_fi = px.bar(pipeline_res["fi_df"], x="Importance", y="Fitur", orientation="h")
-                st.plotly_chart(fig_fi, use_container_width=True)
-
-            with c_right:
-                st.markdown("**Perbandingan Rata-rata Band 8A – 11 – 4 per Kelas**")
-                mean_bands = pipeline_res["mean_bands"]
-                fig_band = px.bar(
-                    mean_bands.melt(id_vars="kelas", var_name="Band", value_name="Reflektansi"),
-                    x="kelas", y="Reflektansi", color="Band", barmode="group",
-                )
-                st.plotly_chart(fig_band, use_container_width=True)
-
-            with st.expander("Lihat Classification Report Lengkap"):
-                st.text(pipeline_res["report"])
-
-            if pipeline_res["gdf_pred"] is not None:
-                gdf["prediksi_model"] = pipeline_res["gdf_pred"]
-
-            if pipeline_res["overlays_tif"] is not None:
-                st.info("Klasifikasi seluruh piksel TIF selesai dan siap ditampilkan pada tab Peta Satelit Leaflet & Informasi.")
-
-overlays_tif = pipeline_res["overlays_tif"] if pipeline_res else None
-tif_bounds = pipeline_res["tif_bounds"] if pipeline_res else None
-tif_summary_df = pipeline_res["tif_summary_df"] if pipeline_res else None
-
-with tab_peta:
-    st.subheader("Overlay Layer Klasifikasi di Atas Citra Satelit (Leaflet)")
-    st.write(
-        "Gunakan panel **Layer Control** di pojok kanan atas peta (ikon tumpukan layer) untuk mencentang "
-        "hanya kelas tertentu — misalnya **Farmland (Sawah)** saja."
-    )
-
-    # Pusat dan batas pandang peta difokuskan khusus pada Provinsi Jawa Timur
-    JATIM_BOUNDS = [[-8.85, 110.95], [-6.65, 114.70]]
-    m = folium.Map(
-        location=[-7.72, 112.75],
-        zoom_start=8,
-        min_zoom=8,
-        max_zoom=18,
-        min_lat=-9.05,
-        max_lat=-6.45,
-        min_lon=110.75,
-        max_lon=114.95,
-        max_bounds=True,
-        control_scale=True,
-        tiles=None,
-    )
-
-    # Basemap Citra Satelit
-    folium.TileLayer(
-        tiles="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
-        attr="Esri World Imagery",
-        name="Citra Satelit (Esri)",
-        overlay=False,
-        control=True,
-    ).add_to(m)
-
-    folium.TileLayer(
-        tiles="OpenStreetMap",
-        name="Peta Jalan (OSM)",
-        overlay=False,
-        control=True,
-    ).add_to(m)
-
-    # Jika TIF berhasil diklasifikasikan, tampilkan 5 layer ImageOverlay hasil klasifikasi
-    if overlays_tif is not None and tif_bounds is not None:
-        for kelas, info in overlays_tif.items():
-            fg_tif = folium.FeatureGroup(
+        folium.raster_layers.ImageOverlay(
+            image=info["rgba"],
+            bounds=tif_bounds,
+            opacity=0.85,
+            interactive=False,
+            cross_origin=False,
+            zindex=2,
+        ).add_to(fg_tif)
+        fg_tif.add_to(m)
+    m.fit_bounds(tif_bounds)
+else:
+    for kelas, warna in KELAS_WARNA.items():
+        subset = gdf[gdf["kelas"] == kelas]
+        if not subset.empty:
+            fg = folium.FeatureGroup(
                 name=KELAS_LABEL[kelas],
                 show=(kelas in default_visible),
             )
-            folium.raster_layers.ImageOverlay(
-                image=info["rgba"],
-                bounds=tif_bounds,
-                opacity=0.85,
-                interactive=False,
-                cross_origin=False,
-                zindex=2,
-            ).add_to(fg_tif)
-            fg_tif.add_to(m)
-        m.fit_bounds(tif_bounds)
-    else:
-        m.fit_bounds(JATIM_BOUNDS)
+            folium.GeoJson(
+                subset,
+                style_function=lambda _, c=warna: {
+                    "fillColor": c,
+                    "color": "#ffffff",
+                    "weight": 1.5,
+                    "fillOpacity": 0.65,
+                },
+            ).add_to(fg)
+            fg.add_to(m)
+    m.fit_bounds(JATIM_BOUNDS)
 
-    # Jika tidak ada TIF (mode pratinjau), tampilkan layer GeoJSON per kelas
-    if overlays_tif is None:
-        tooltip_fields = [c for c in ["kelas", "wilayah", "prediksi_model", "B8A", "B11", "B4"] if c in gdf.columns]
-        for kelas, warna in KELAS_WARNA.items():
-            subset = gdf[gdf["kelas"] == kelas]
-            if not subset.empty:
-                fg = folium.FeatureGroup(
-                    name=KELAS_LABEL[kelas],
-                    show=(kelas in default_visible),
-                )
-                folium.GeoJson(
-                    subset,
-                    style_function=lambda _, c=warna: {
-                        "fillColor": c,
-                        "color": "#ffffff",
-                        "weight": 1.5,
-                        "fillOpacity": 0.65,
-                    },
-                    tooltip=folium.GeoJsonTooltip(fields=tooltip_fields) if tooltip_fields else None,
-                ).add_to(fg)
-                fg.add_to(m)
-
-    folium.LayerControl(collapsed=False).add_to(m)
-    st_folium(m, use_container_width=True, height=560, returned_objects=[])
-
-    if overlays_tif is not None:
-        st.caption(
-            "Catatan ekologis & keyakinan model: Piksel dengan probabilitas kelas ter-normalisasi >= 40% ditampilkan pada peta "
-            "(piksel yang terlalu meragukan dibiarkan transparan). Kelas 🟪 Mangrove ditempatkan tepat di bibir pantai & tepi air pesisir "
-            "(<= 0.8 km dari laut/perairan pesisir, NDVI > 0.35, LSWI > 0.16), dan area laut lepas dilengkapi mask garis pantai pada 🟦 Water body."
-        )
-
-    if tif_summary_df is not None:
-        st.markdown("#### Distribusi Kelas Hasil Klasifikasi Citra TIF")
-        st.dataframe(tif_summary_df, use_container_width=True, hide_index=True)
-    else:
-        # Ringkasan Luas Relatif (UTM 49S - Jawa Timur) pada mode pratinjau
-        st.markdown("#### Informasi Ringkas Poligon Digitasi Jawa Timur")
-        gdf_utm = gdf.to_crs(epsg=32749)
-        gdf["luas_ha"] = gdf_utm.geometry.area / 10000.0
-        ringkasan = gdf.groupby("kelas").agg(
-            Jumlah_Poligon=("geometry", "count"),
-            Total_Luas_Ha=("luas_ha", "sum"),
-        ).reset_index()
-        ringkasan["Total_Luas_Ha"] = ringkasan["Total_Luas_Ha"].round(2)
-        st.dataframe(ringkasan, use_container_width=True, hide_index=True)
+folium.LayerControl(collapsed=False).add_to(m)
+st_folium(m, use_container_width=True, height=760, returned_objects=[])
