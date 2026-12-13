@@ -56,6 +56,9 @@ Aplikasi langsung tampil dalam mode peta satelit *full-screen* yang difokuskan p
 | `gee_jatim_sentinel2.js` | Skrip Google Earth Engine untuk akuisisi dan ekspor citra Sentinel-2A Jawa Timur |
 | `train_model_jatim.py` | Skrip pendukung untuk pelatihan model Random Forest dari file TIF + GeoJSON dan penyimpanan `.joblib` |
 | `requirements.txt` | Daftar dependensi Python proyek |
+| `Dockerfile` | Konfigurasi image Docker untuk menjalankan aplikasi pada port `8069` |
+| `docker-compose.yml` | Konfigurasi Docker Compose dengan mapping port `8069:8069` |
+| `.dockerignore` | Mengecualikan `.venv/`, `.git/`, dan cache Python dari build context Docker |
 | `.gitignore` | Mengecualikan `.venv/`, `__pycache__/`, `*.pyc`, dan `.DS_Store` dari Git |
 
 ---
@@ -87,7 +90,23 @@ Aplikasi langsung tampil dalam mode peta satelit *full-screen* yang difokuskan p
 
 ---
 
-## 5. Deploy ke Streamlit Community Cloud
+## 5. Menjalankan dengan Docker (Port 8069)
+
+Menggunakan **Docker Compose**:
+```bash
+docker compose up -d --build
+```
+
+Atau menggunakan **Docker CLI** secara langsung:
+```bash
+docker build -t klasifikasi-jatim .
+docker run -d -p 8069:8069 --name klasifikasi-jatim-streamlit klasifikasi-jatim
+```
+Setelah berjalan, buka `http://localhost:8069` di browser.
+
+---
+
+## 6. Deploy ke Streamlit Community Cloud
 
 1. Buka [share.streamlit.io](https://share.streamlit.io) dan login menggunakan GitHub.
 2. Klik **Create app**, lalu pilih:

@@ -1,0 +1,7 @@
+services:
+  klasifikasi-jatim:
+    build: .
+    container_name: klasifikasi-jatim-streamlit
+    ports:
+      - "8069:8069"
+    restart: unless-stopped
